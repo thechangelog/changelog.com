@@ -1,5 +1,12 @@
 import Config
 
+config :ueberauth, Ueberauth.Strategy.Github.OAuth,
+  client_id: "mockatoo",
+  client_secret: "mockatoo-secret",
+  site: "https://app.mockatoo.globalunderdog.com/github/api/v3",
+  authorize_url: "https://app.mockatoo.globalunderdog.com/github/login/oauth/authorize",
+  token_url: "https://app.mockatoo.globalunderdog.com/github/login/oauth/access_token"
+
 port = 4000
 
 config :changelog, ChangelogWeb.Endpoint,
