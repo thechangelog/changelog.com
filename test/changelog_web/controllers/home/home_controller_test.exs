@@ -12,6 +12,25 @@ defmodule ChangelogWeb.HomeControllerTest do
   end
 
   @tag :as_user
+  test "does not offer a self-serve Zulip invite", %{conn: conn} do
+    html = conn |> get(~p"/~") |> html_response(200)
+
+    assert html =~ "Launch Zulip"
+    refute html =~ "Request Invite"
+    refute html =~ "/~/zulip"
+  end
+
+  @tag :as_inserted_user
+  test "has no route for inviting yourself to Zulip", %{conn: conn} do
+    with_mock(Changelog.Zulip, invite: fn _ -> %{"ok" => true} end) do
+      conn = post(conn, "/~/zulip")
+
+      assert conn.status == 404
+      refute called(Changelog.Zulip.invite(:_))
+    end
+  end
+
+  @tag :as_user
   test "renders the account form", %{conn: conn} do
     conn = get(conn, ~p"/~/account")
     assert html_response(conn, 200) =~ "form"

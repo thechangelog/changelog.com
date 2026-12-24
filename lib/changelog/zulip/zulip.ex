@@ -27,13 +27,6 @@ defmodule Changelog.Zulip do
     Client.post_message("reading", post.title, message)
   end
 
-  def user_id(person = %Person{}) do
-    case Client.get_user(person.email) do
-      %{"ok" => true, "user" => %{"user_id" => id}} -> {:ok, id}
-      %{"ok" => false} -> {:error, nil}
-    end
-  end
-
   defp cross_post(episode, channel, topic) do
     message = Messages.cross_post(episode, channel, topic)
 

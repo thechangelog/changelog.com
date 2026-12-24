@@ -38,6 +38,8 @@ defmodule ChangelogWeb.EmailTest do
     assert_to(email, person)
     assert email.subject =~ ~r/confirm/i
     assert email.html_body =~ ~r/confirm/i
+    refute email.html_body =~ ~r/zulip/i
+    refute email.text_body =~ ~r/zulip/i
   end
 
   test "episode published", %{person: person} do
@@ -58,6 +60,8 @@ defmodule ChangelogWeb.EmailTest do
     assert_to(email, person)
     assert email.subject =~ ~r/guest/i
     assert email.html_body =~ ~r/guest/i
+    refute email.html_body =~ ~r/zulip/i
+    refute email.text_body =~ ~r/zulip/i
   end
 
   test "guest thanks", _ do

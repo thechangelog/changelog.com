@@ -30,14 +30,6 @@ defmodule Changelog.Zulip.Client do
     |> handle()
   end
 
-  def get_user(email) do
-    headers = with_bot_headers()
-
-    "/users/#{email}"
-    |> get(headers)
-    |> handle()
-  end
-
   def get_users do
     headers = with_bot_headers()
 

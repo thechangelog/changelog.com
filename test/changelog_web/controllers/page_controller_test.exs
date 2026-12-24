@@ -18,6 +18,13 @@ defmodule ChangelogWeb.PageControllerTest do
     )
   end
 
+  test "the community page links to Zulip without promising access", %{conn: conn} do
+    html = conn |> get("/community") |> html_response(200)
+
+    assert html =~ "View our Zulip"
+    refute html =~ "access to our Zulip"
+  end
+
   describe "guest" do
     test "it falls back to The Changelog with no slug", %{conn: conn} do
       changelog = insert(:podcast, name: "The Changelog", slug: "podcast")

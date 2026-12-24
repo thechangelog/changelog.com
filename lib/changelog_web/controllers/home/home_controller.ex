@@ -1,7 +1,7 @@
 defmodule ChangelogWeb.HomeController do
   use ChangelogWeb, :controller
 
-  alias Changelog.{NewsItem, Person, Podcast, StringKit, Subscription, Zulip}
+  alias Changelog.{NewsItem, Person, Podcast, StringKit, Subscription}
   alias Changelog.ObanWorkers.ContentPurger
 
   plug(RequireUser, "except from email links" when action not in [:opt_out])
@@ -85,27 +85,6 @@ defmodule ChangelogWeb.HomeController do
     podcast = Podcast.get_by_slug!(slug)
     Subscription.unsubscribe(me, podcast)
     send_resp(conn, 200, "")
-  end
-
-  def zulip(conn = %{assigns: %{current_user: me}}, _params) do
-    flash =
-      case Zulip.user_id(me) do
-        {:ok, _id} ->
-          "Your email already has an account. We'll see you in there! 💬"
-
-        {:error, nil} ->
-          case Zulip.invite(me) do
-            %{"ok" => true} ->
-              "Invite sent! Check your email 🎯"
-
-            %{"ok" => false, "msg" => error} ->
-              "Hmm, Zulip is saying '#{error}' 🤔"
-          end
-      end
-
-    conn
-    |> put_flash(:success, flash)
-    |> redirect(to: ~p"/~")
   end
 
   def opt_out(conn = %{method: "GET"}, %{"token" => token, "type" => type, "id" => id}) do
