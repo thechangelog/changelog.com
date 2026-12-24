@@ -152,6 +152,35 @@ defmodule ChangelogWeb.Admin.PersonControllerTest do
     end
   end
 
+  @tag :as_inserted_user
+  test "does not let members invite themselves or others to zulip", %{conn: conn} do
+    me = conn.assigns.current_user
+    other = insert(:person)
+
+    with_mock(Zulip, invite: fn _ -> %{"ok" => true} end) do
+      for person <- [me, other] do
+        conn = post(conn, ~p"/admin/people/#{person.id}/zulip")
+
+        assert html_response(conn, 302)
+        assert conn.halted
+      end
+
+      refute called(Zulip.invite(:_))
+    end
+  end
+
+  test "does not let signed out visitors invite to zulip", %{conn: conn} do
+    person = insert(:person)
+
+    with_mock(Zulip, invite: fn _ -> %{"ok" => true} end) do
+      conn = post(conn, ~p"/admin/people/#{person.id}/zulip")
+
+      assert html_response(conn, 302)
+      assert conn.halted
+      refute called(Zulip.invite(:_))
+    end
+  end
+
   test "requires user auth on all actions", %{conn: conn} do
     person = insert(:person)
 

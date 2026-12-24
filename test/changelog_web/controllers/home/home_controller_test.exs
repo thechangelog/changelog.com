@@ -16,6 +16,7 @@ defmodule ChangelogWeb.HomeControllerTest do
     html = conn |> get(~p"/~") |> html_response(200)
 
     assert html =~ "Launch Zulip"
+    assert html =~ "invite-only"
     refute html =~ "Request Invite"
     refute html =~ "/~/zulip"
   end

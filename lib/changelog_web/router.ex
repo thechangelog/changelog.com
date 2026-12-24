@@ -197,7 +197,6 @@ defmodule ChangelogWeb.Router do
     get "/~/nope/:token/:type/:id", HomeController, :opt_out
     post "/~/nope/:token/:type/:id", HomeController, :opt_out
 
-    post "/~/slack", HomeController, :slack
     post "/~/subscribe", HomeController, :subscribe
     post "/~/unsubscribe", HomeController, :unsubscribe
 

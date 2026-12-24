@@ -21,7 +21,14 @@ defmodule ChangelogWeb.PageControllerTest do
   test "the community page links to Zulip without promising access", %{conn: conn} do
     html = conn |> get("/community") |> html_response(200)
 
-    assert html =~ "View our Zulip"
+    zulip_url = Application.get_env(:changelog, :zulip_url)
+
+    [_intro, chat_section] = String.split(html, "Where the community hangs", parts: 2)
+    [chat_copy, _quote] = String.split(chat_section, "<blockquote", parts: 2)
+
+    assert chat_copy =~ "invite-only"
+    assert chat_copy =~ ~s(href="#{zulip_url}")
+    refute chat_copy =~ ~s(href="/join")
     refute html =~ "access to our Zulip"
   end
 

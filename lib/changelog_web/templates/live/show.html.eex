@@ -28,8 +28,7 @@
         <%= if @podcast.slug == "gotime" do %>
           <p>Join the discussion in the Gophers <%= link(raw("#gotimefm&nbsp;Slack&nbsp;channel"), to: "https://gophers.slack.com/messages/gotimefm") %></p>
         <% else %>
-          <p>Join the discussion in our <%= link(raw("##{slack_channel(@podcast)}&nbsp;Slack&nbsp;channel"), to: Routes.page_path(@conn, :community)) %></p>
-            <p><small>Not a member yet? <a href="<%= Routes.page_path(@conn, :community) %>" title="">changelog.com/community</a></small></p>
+          <p>Follow the discussion in <%= link("our Zulip", to: Application.get_env(:changelog, :zulip_url)) %></p>
         <% end %>
         </div>
       </div>

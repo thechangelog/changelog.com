@@ -55,13 +55,6 @@ defmodule ChangelogWeb.LiveView do
     Timex.between?(episode.recorded_at, TimeView.hours_ago(2), Timex.now())
   end
 
-  def slack_channel(podcast) do
-    case podcast.slug do
-      "spotlight" -> "applenerds"
-      slug -> slug
-    end
-  end
-
   # For use in link(to: ) calls vs just the raw url (below)
   def live_link(episode) do
     case live_url(episode) do
