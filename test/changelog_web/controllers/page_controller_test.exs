@@ -33,7 +33,7 @@ defmodule ChangelogWeb.PageControllerTest do
     assert conn |> get("/podcasts") |> html_response(200) =~ "show_list"
   end
 
-  test "the menus do not link to news or news submission", %{conn: conn} do
+  test "the menus do not link to news, and nothing links to news submission", %{conn: conn} do
     html = conn |> get("/") |> html_response(200)
     [menus, _page] = String.split(html, "<main", parts: 2)
 
@@ -41,7 +41,7 @@ defmodule ChangelogWeb.PageControllerTest do
     assert menus =~ "mobile_nav"
     assert menus =~ ~s(href="/community")
     refute menus =~ ~s(href="/news")
-    refute menus =~ ~s(href="/news/submit")
+    refute html =~ ~s(href="/news/submit")
   end
 
   test "the community page links to Zulip without promising access", %{conn: conn} do
