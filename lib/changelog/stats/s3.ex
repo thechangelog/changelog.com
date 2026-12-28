@@ -8,12 +8,18 @@ defmodule Changelog.Stats.S3 do
     ]
   end
 
-  def get_logs(slug, prefix) do
+  def get_logs(slug, prefix), do: slug |> stream_logs(prefix) |> Enum.to_list()
+
+  @doc """
+  same as `get_logs/2`, but lazy. Use it when a day of logs is too big to hold
+  in memory
+  """
+  def stream_logs(slug, prefix) do
     bucket = "changelog-logs-#{slug}"
 
     list_logs(bucket, prefix)
     |> Task.async_stream(fn %{key: key} -> get_log(bucket, key) end)
-    |> Enum.map(fn {:ok, log} -> log end)
+    |> Stream.map(fn {:ok, log} -> log end)
   end
 
   defp get_log(bucket, key) do

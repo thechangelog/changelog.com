@@ -14,15 +14,15 @@ defmodule Changelog.ObanWorkers.FeedStatsProcessor do
   @impl Oban.Worker
   def perform(%Job{args: %{"date" => date}}) do
     date = Date.from_iso8601!(date)
-    logs = get_logs_grouped_by_url(date)
+    counts = count_requests(date)
 
     for feed <- Repo.all(Feed) do
-      process_feed(feed, date, logs)
+      process_feed(feed, date, counts)
       Feed.update_agents(feed)
     end
 
     for podcast <- Repo.all(Podcast) do
-      process_podcast(podcast, date, logs)
+      process_podcast(podcast, date, counts)
       Podcast.update_subscribers(podcast)
     end
 
@@ -34,9 +34,9 @@ defmodule Changelog.ObanWorkers.FeedStatsProcessor do
     perform(%Job{args: %{"date" => Date.to_string(yesterday)}})
   end
 
-  defp process_feed(feed, date, logs) do
+  defp process_feed(feed, date, counts) do
     url = "/feeds/#{feed.slug}"
-    agents = get_unique_agents_map(logs, url)
+    agents = get_unique_agents_map(counts, url)
 
     if Enum.any?(agents) do
       stat =
@@ -51,7 +51,7 @@ defmodule Changelog.ObanWorkers.FeedStatsProcessor do
     end
   end
 
-  defp process_podcast(podcast, date, logs) do
+  defp process_podcast(podcast, date, counts) do
     slug =
       case podcast.slug do
         "backstage" -> "master"
@@ -60,7 +60,7 @@ defmodule Changelog.ObanWorkers.FeedStatsProcessor do
       end
 
     url = "/#{slug}/feed"
-    agents = get_unique_agents_map(logs, url)
+    agents = get_unique_agents_map(counts, url)
 
     if Enum.any?(agents) do
       stat =
@@ -77,35 +77,38 @@ defmodule Changelog.ObanWorkers.FeedStatsProcessor do
 
   # returns a map where the unique agents are the keys and the values
   # are the number of requests the agent made
-  defp get_unique_agents_map(logs, url) do
-    logs
-    |> Map.get(url, [])
-    |> Enum.group_by(&Map.get(&1, "request_user_agent"))
+  defp get_unique_agents_map(counts, url) do
+    counts
+    |> Map.get(url, %{})
     |> Enum.map(fn {ua, requests} ->
       agent = AgentKit.identify(ua)
-      {agent.name, %{type: agent.type, requests: length(requests), raw: ua}}
+      {agent.name, %{type: agent.type, requests: requests, raw: ua}}
     end)
     |> Enum.into(%{})
   end
 
-  # returns one big map where the unique feed URLs are keys and the values
-  # are lists of feed requests for each URL
-  defp get_logs_grouped_by_url(date) do
-    S3.get_logs("feeds", date)
-    |> Enum.flat_map(&parse/1)
-    |> Enum.map(&normalize/1)
-    |> Enum.group_by(&Map.get(&1, "url"))
+  # returns a map where the unique feed URLs are keys and the values are maps
+  # of user agent => number of requests. A day of decoded logs doesn't fit in
+  # memory, so only the counts are kept while going through the log files
+  defp count_requests(date) do
+    "feeds"
+    |> S3.stream_logs(date)
+    |> Enum.reduce(%{}, &count_log/2)
   end
 
-  defp normalize(log) when is_map(log) do
-    new_url = log |> Map.get("url") |> UrlKit.sans_query()
-    Map.put(log, "url", new_url)
-  end
-
-  defp parse(log) when is_binary(log) do
+  defp count_log(log, counts) do
     log
     |> String.split("\n")
     |> ListKit.compact()
-    |> Enum.map(&Jason.decode!/1)
+    |> Enum.reduce(counts, fn line, counts ->
+      # copy strings, otherwise each one we keep holds on to its whole log file
+      request = Jason.decode!(line, strings: :copy)
+      url = request |> Map.get("url") |> UrlKit.sans_query()
+      ua = Map.get(request, "request_user_agent")
+
+      Map.update(counts, url, %{ua => 1}, fn agents ->
+        Map.update(agents, ua, 1, &(&1 + 1))
+      end)
+    end)
   end
 end
