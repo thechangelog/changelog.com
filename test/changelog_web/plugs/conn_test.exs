@@ -34,6 +34,34 @@ defmodule ChangelogWeb.ConnTest do
       conn = %Plug.Conn{conn | host: "changelog.com"}
       assert Conn.get_host(conn) == "changelog.com"
     end
+
+    test "request through the CDN", %{conn: conn} do
+      conn =
+        %Plug.Conn{conn | host: "origin.fly.dev"}
+        |> put_req_header("x-backend-app", "true")
+
+      assert Conn.get_host(conn) == "changelog.com"
+      assert conn |> put_req_header("x-forwarded-host", "") |> Conn.get_host() == "changelog.com"
+    end
+
+    test "forwarded header wins over the CDN marker", %{conn: conn} do
+      conn =
+        conn
+        |> put_req_header("x-backend-app", "true")
+        |> put_req_header("x-forwarded-host", "better.com")
+
+      assert Conn.get_host(conn) == "better.com"
+    end
+
+    test "direct request to the origin", %{conn: conn} do
+      conn = %Plug.Conn{conn | host: "origin.fly.dev"}
+      assert Conn.get_host(conn) == "origin.fly.dev"
+
+      for value <- ["", "false", "1"] do
+        conn = put_req_header(conn, "x-backend-app", value)
+        assert Conn.get_host(conn) == "origin.fly.dev"
+      end
+    end
   end
 
   describe "get_agent/1" do

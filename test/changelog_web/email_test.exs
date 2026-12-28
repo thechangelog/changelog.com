@@ -40,6 +40,9 @@ defmodule ChangelogWeb.EmailTest do
     assert email.html_body =~ ~r/confirm/i
     refute email.html_body =~ ~r/zulip/i
     refute email.text_body =~ ~r/zulip/i
+    assert email.html_body =~ ~r{href="https?://[^"/]+/news/submit"}
+    assert email.html_body =~ ~r{href="https?://[^"/]+/request"}
+    refute email.html_body =~ ~r{href="/}
   end
 
   test "episode published", %{person: person} do

@@ -8,21 +8,40 @@ defmodule ChangelogWeb.Plug.Conn do
 
   alias ChangelogWeb.Router
 
+  @cdn_host "changelog.com"
+
   @doc """
   Extracts the user agent from a connection's headers
   """
   def get_agent(conn), do: get_header(conn, "user-agent")
 
   @doc """
-  Extracts the host from a connection's headers, starting with `forwarded-host`
+  Extracts the host from a connection's headers, starting with `forwarded-host`.
+
+  The CDN only fronts changelog.com, but its TLS proxy strips `x-forwarded-host`
+  before requests reach us. It does mark app requests with `x-backend-app`, so we
+  use that to tell CDN visitors from requests made directly to the app's own host.
   """
   def get_host(conn) do
-    host = get_header(conn, "x-forwarded-host") || get_header(conn, "host") || Map.get(conn, :host, nil)
+    host =
+      forwarded_host(conn) || cdn_host(conn) || get_header(conn, "host") ||
+        Map.get(conn, :host, nil)
 
     host
     |> to_string()
     |> String.split(":")
     |> List.first()
+  end
+
+  defp forwarded_host(conn) do
+    case get_header(conn, "x-forwarded-host") do
+      "" -> nil
+      host -> host
+    end
+  end
+
+  defp cdn_host(conn) do
+    if get_header(conn, "x-backend-app") == "true", do: @cdn_host
   end
 
   @doc """

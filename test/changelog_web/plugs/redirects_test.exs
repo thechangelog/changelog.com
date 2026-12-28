@@ -92,6 +92,17 @@ defmodule ChangelogWeb.RedirectsTest do
     end
   end
 
+  test "full request through the CDN" do
+    for {path, location} <- [{"/submit", "/news/submit"}, {"/500", "/podcast/500"}] do
+      conn = %Plug.Conn{build_conn() | host: "origin.fly.dev"}
+
+      assert_raise Ecto.NoResultsError, fn -> get(conn, path) end
+
+      conn = conn |> put_req_header("x-backend-app", "true") |> get(path)
+      assert_redirect(conn, location, 302)
+    end
+  end
+
   test "vanity hosts" do
     for redirect <- @redirects do
       [path: path, location: _location, type: _type] = redirect
